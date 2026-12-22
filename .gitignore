@@ -43,3 +43,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*service-account*.json
+*serviceAccount*.json
+signing_keys.json
+
+# Node.js
+node_modules/
+
+# Firebase CLI
+.firebase/
+
+# Local database backups (may contain personal data)
+/backups/

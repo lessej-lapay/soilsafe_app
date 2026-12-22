@@ -1,131 +1,118 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../domain/app_user.dart';
 import '../domain/auth_failure.dart';
 import '../domain/farmer_registration.dart';
-import 'user_repository.dart';
 
-class FirebaseAuthService {
-  FirebaseAuthService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-    UserRepository? userRepository,
-  })  : _auth = auth,
-        _firestore = firestore,
-        _userRepository = userRepository;
+class SupabaseAuthService {
+  SupabaseAuthService({SupabaseClient? client})
+      : _supabaseClient = client;
 
-  final FirebaseAuth? _auth;
-  final FirebaseFirestore? _firestore;
-  final UserRepository? _userRepository;
+  final SupabaseClient? _supabaseClient;
 
-  bool get isReady => Firebase.apps.isNotEmpty;
+  SupabaseClient get _client =>
+      _supabaseClient ?? Supabase.instance.client;
 
-  FirebaseAuth get _authInstance {
-    _ensureReady();
-    return _auth ?? FirebaseAuth.instance;
+  bool get isReady {
+  if (_supabaseClient != null) return true;
+
+  try {
+    Supabase.instance.client;
+    return true;
+  } catch (_) {
+    return false;
   }
-
-  UserRepository get _users {
-    return _userRepository ?? UserRepository(firestore: _firestore);
-  }
+}
 
   Stream<User?> authStateChanges() {
     if (!isReady) return Stream<User?>.value(null);
-    return _authInstance.authStateChanges();
+
+    return _client.auth.onAuthStateChange.map(
+      (state) => state.session?.user,
+    );
   }
 
-  User? get currentUser => isReady ? _authInstance.currentUser : null;
+  User? get currentUser =>
+      isReady ? _client.auth.currentUser : null;
 
   Future<void> signIn({
     required String email,
     required String password,
   }) async {
     try {
-      await _authInstance.signInWithEmailAndPassword(
+      await _client.auth.signInWithPassword(
         email: email.trim(),
         password: password,
       );
-    } on FirebaseAuthException catch (e) {
-      throw AuthFailure.fromCode(e.code);
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
     } on AuthFailure {
       rethrow;
     } catch (_) {
-      throw const AuthFailure('Something went wrong. Please try again');
+      throw const AuthFailure(
+        'Something went wrong. Please try again.',
+      );
     }
   }
 
-  Future<void> registerFarmer(FarmerRegistration registration) async {
-    UserCredential? credential;
+  Future<void> registerFarmer(
+    FarmerRegistration registration,
+  ) async {
     try {
-      credential = await _authInstance.createUserWithEmailAndPassword(
-        email: registration.email.trim(),
-        password: registration.password,
+      final response = await _client.auth.signUp(
+      email: registration.email.trim(),
+      password: registration.password,
+      emailRedirectTo: kIsWeb ? Uri.base.origin : null,
+      data: {
+          'full_name': registration.fullName.trim(),
+          'contact_number': registration.contactNumber.trim(),
+          'farm_name': registration.farmName.trim(),
+          'farm_location': registration.farmLocation.trim(),
+          'municipality': registration.municipality.trim(),
+          'province': registration.province.trim(),
+        },
       );
 
-      final user = credential.user;
-      if (user == null) {
-        throw const AuthFailure('Account creation failed.');
+      if (response.user == null) {
+        throw const AuthFailure(
+          'Account registration failed. Please try again.',
+        );
       }
-
-      await user.updateDisplayName(registration.fullName.trim());
-
-      final profile = AppUser(
-        uid: user.uid,
-        fullName: registration.fullName.trim(),
-        email: user.email ?? registration.email.trim(),
-        contactNumber: registration.contactNumber.trim(),
-        farmName: registration.farmName.trim(),
-        farmLocation: registration.farmLocation.trim(),
-        municipality: registration.municipality.trim(),
-        province: registration.province.trim(),
-        role: UserRole.farmer,
-        status: AccountStatus.pending,
-      );
-
-      await _users.createFarmerProfile(profile);
-    } on FirebaseAuthException catch (e) {
-      throw AuthFailure.fromCode(e.code);
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
     } on AuthFailure {
-      await _rollbackAuthUser(credential?.user);
       rethrow;
     } catch (_) {
-      await _rollbackAuthUser(credential?.user);
       throw const AuthFailure(
-        'Account was created, but the user profile could not be saved.',
+        'Account registration failed. Please try again.',
       );
     }
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
     try {
-      await _authInstance.sendPasswordResetEmail(email: email.trim());
-    } on FirebaseAuthException catch (e) {
-      throw AuthFailure.fromCode(e.code);
+      await _client.auth.resetPasswordForEmail(
+        email.trim(),
+      );
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
     } on AuthFailure {
       rethrow;
     } catch (_) {
-      throw const AuthFailure('Something went wrong. Please try again');
+      throw const AuthFailure(
+        'Something went wrong. Please try again.',
+      );
     }
   }
 
   Future<void> signOut() async {
-    _ensureReady();
-    await _authInstance.signOut();
-  }
-
-  Future<void> _rollbackAuthUser(User? user) async {
-    if (user == null) return;
     try {
-      await user.delete();
-    } catch (_) {}
-  }
-
-  void _ensureReady() {
-    if (!isReady) {
+      await _client.auth.signOut();
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
+    } catch (_) {
       throw const AuthFailure(
-        'Firebase is not configured yet. Run FlutterFire configure and add your app to a Firebase project.',
+        'Unable to sign out. Please try again.',
       );
     }
   }

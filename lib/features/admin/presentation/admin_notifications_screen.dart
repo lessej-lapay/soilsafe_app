@@ -17,7 +17,7 @@ class AdminNotificationsScreen extends StatelessWidget {
     BuildContext context,
     List<AppNotification> items,
   ) async {
-    final readerUid = context.read<AuthController>().user?.uid;
+    final readerUid = context.read<AuthController>().user?.id;
     if (readerUid == null) return;
     try {
       await context.read<NotificationRepository>().markAllAsRead(
@@ -36,7 +36,7 @@ class AdminNotificationsScreen extends StatelessWidget {
     BuildContext context,
     AppNotification notification,
   ) async {
-    final readerUid = context.read<AuthController>().user?.uid;
+    final readerUid = context.read<AuthController>().user?.id;
     if (!notification.isRead && readerUid != null) {
       try {
         await context.read<NotificationRepository>().markAsRead(
@@ -60,7 +60,7 @@ class AdminNotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = context.read<NotificationRepository>();
-    final readerUid = context.watch<AuthController>().user?.uid;
+    final readerUid = context.watch<AuthController>().user?.id;
 
     return StreamBuilder<List<AppNotification>>(
       stream: repo.watchAdminNotifications(),

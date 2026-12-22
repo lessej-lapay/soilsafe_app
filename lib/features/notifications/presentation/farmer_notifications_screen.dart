@@ -18,7 +18,7 @@ class FarmerNotificationsScreen extends StatelessWidget {
     BuildContext context,
     List<AppNotification> items,
   ) async {
-    final readerUid = context.read<AuthController>().user?.uid ?? farmerUid;
+    final readerUid = context.read<AuthController>().user?.id ?? farmerUid;
     try {
       await context.read<NotificationRepository>().markAllAsRead(
             notifications: items,

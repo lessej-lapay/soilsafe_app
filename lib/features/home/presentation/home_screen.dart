@@ -47,7 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final profile = auth.profile;
-    final farmerUid = profile?.uid ?? auth.user?.uid ?? '';
+    final farmerUid = profile?.uid ?? auth.user?.id ?? '';
     final displayName = profile?.displayName ?? _farmerName(auth.user?.email);
 
     return Scaffold(

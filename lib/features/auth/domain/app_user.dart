@@ -1,4 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+//import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 enum UserRole { farmer, admin }
 
@@ -65,18 +66,23 @@ class AppUser {
   final String province;
   final UserRole role;
   final AccountStatus status;
+
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
   final String? approvedBy;
   final String? approvedByName;
   final DateTime? approvedAt;
+
   final String? rejectedBy;
   final String? rejectedByName;
   final DateTime? rejectedAt;
   final String? rejectionReason;
+
   final String? blockedBy;
   final String? blockedByName;
   final DateTime? blockedAt;
+
   final String? unblockedBy;
   final String? unblockedByName;
   final DateTime? unblockedAt;
@@ -87,44 +93,128 @@ class AppUser {
 
   String get displayName {
     if (fullName.trim().isNotEmpty) return fullName.trim();
+
     final local = email.split('@').first;
-    if (local.isEmpty) return isAdmin ? 'Admin' : 'Farmer';
+
+    if (local.isEmpty) {
+      return isAdmin ? 'Admin' : 'Farmer';
+    }
+
     return '${local[0].toUpperCase()}${local.substring(1)}';
   }
 
+  /// Reads both Supabase snake_case and legacy Firebase camelCase keys.
   factory AppUser.fromMap(String uid, Map<String, dynamic> data) {
     return AppUser(
-      uid: (data['uid'] as String?)?.trim().isNotEmpty == true
-          ? (data['uid'] as String).trim()
+      uid: _stringValue(data['id'] ?? data['uid']).isNotEmpty
+          ? _stringValue(data['id'] ?? data['uid'])
           : uid,
-      fullName: (data['fullName'] as String?)?.trim() ?? '',
-      email: (data['email'] as String?)?.trim() ?? '',
-      contactNumber: (data['contactNumber'] as String?)?.trim() ?? '',
-      farmName: (data['farmName'] as String?)?.trim() ?? '',
-      farmLocation: (data['farmLocation'] as String?)?.trim() ?? '',
-      municipality: (data['municipality'] as String?)?.trim() ?? '',
-      province: (data['province'] as String?)?.trim() ?? '',
-      role: userRoleFromString(data['role'] as String?),
-      status: accountStatusFromString(data['status'] as String?),
-      createdAt: _toDate(data['createdAt']),
-      updatedAt: _toDate(data['updatedAt']),
-      approvedBy: _optionalString(data['approvedBy']),
-      approvedByName: _optionalString(data['approvedByName']),
-      approvedAt: _toDate(data['approvedAt']),
-      rejectedBy: _optionalString(data['rejectedBy']),
-      rejectedByName: _optionalString(data['rejectedByName']),
-      rejectedAt: _toDate(data['rejectedAt']),
-      rejectionReason: _optionalString(data['rejectionReason']),
-      blockedBy: _optionalString(data['blockedBy']),
-      blockedByName: _optionalString(data['blockedByName']),
-      blockedAt: _toDate(data['blockedAt']),
-      unblockedBy: _optionalString(data['unblockedBy']),
-      unblockedByName: _optionalString(data['unblockedByName']),
-      unblockedAt: _toDate(data['unblockedAt']),
+      fullName: _stringValue(
+        data['full_name'] ?? data['fullName'],
+      ),
+      email: _stringValue(data['email']),
+      contactNumber: _stringValue(
+        data['contact_number'] ?? data['contactNumber'],
+      ),
+      farmName: _stringValue(
+        data['farm_name'] ?? data['farmName'],
+      ),
+      farmLocation: _stringValue(
+        data['farm_location'] ?? data['farmLocation'],
+      ),
+      municipality: _stringValue(data['municipality']),
+      province: _stringValue(data['province']),
+      role: userRoleFromString(_stringValue(data['role'])),
+      status: accountStatusFromString(_stringValue(data['status'])),
+
+      createdAt: _toDate(
+        data['created_at'] ?? data['createdAt'],
+      ),
+      updatedAt: _toDate(
+        data['updated_at'] ?? data['updatedAt'],
+      ),
+
+      approvedBy: _optionalString(
+        data['approved_by'] ?? data['approvedBy'],
+      ),
+      approvedByName: _optionalString(
+        data['approved_by_name'] ?? data['approvedByName'],
+      ),
+      approvedAt: _toDate(
+        data['approved_at'] ?? data['approvedAt'],
+      ),
+
+      rejectedBy: _optionalString(
+        data['rejected_by'] ?? data['rejectedBy'],
+      ),
+      rejectedByName: _optionalString(
+        data['rejected_by_name'] ?? data['rejectedByName'],
+      ),
+      rejectedAt: _toDate(
+        data['rejected_at'] ?? data['rejectedAt'],
+      ),
+      rejectionReason: _optionalString(
+        data['rejection_reason'] ?? data['rejectionReason'],
+      ),
+
+      blockedBy: _optionalString(
+        data['blocked_by'] ?? data['blockedBy'],
+      ),
+      blockedByName: _optionalString(
+        data['blocked_by_name'] ?? data['blockedByName'],
+      ),
+      blockedAt: _toDate(
+        data['blocked_at'] ?? data['blockedAt'],
+      ),
+
+      unblockedBy: _optionalString(
+        data['unblocked_by'] ?? data['unblockedBy'],
+      ),
+      unblockedByName: _optionalString(
+        data['unblocked_by_name'] ?? data['unblockedByName'],
+      ),
+      unblockedAt: _toDate(
+        data['unblocked_at'] ?? data['unblockedAt'],
+      ),
     );
   }
 
+  /// Supabase profile fields.
+  ///
+  /// The database trigger creates the profile during registration.
+  /// Do not use this map to assign role or status from the client.
+  Map<String, dynamic> toSupabaseProfileMap() {
+    return {
+      'full_name': fullName,
+      'email': email,
+      'contact_number': contactNumber,
+      'farm_name': farmName,
+      'farm_location': farmLocation,
+      'municipality': municipality,
+      'province': province,
+    };
+  }
+
+  /// Fields that an authenticated farmer is allowed to update.
+  /// Role, status, email, and audit fields are intentionally excluded.
+  Map<String, dynamic> toSupabaseProfileUpdateMap() {
+    return {
+      'full_name': fullName,
+      'contact_number': contactNumber,
+      'farm_name': farmName,
+      'farm_location': farmLocation,
+      'municipality': municipality,
+      'province': province,
+    };
+  }
+    // TEMPORARY: Legacy Firebase compatibility.
+  // Remove these after user_repository.dart and auth_controller.dart
+  // have been fully migrated to Supabase.
+
+  @Deprecated('Use toSupabaseProfileMap() for Supabase.')
   Map<String, dynamic> toCreateMap() {
+    final now = DateTime.now();
+
     return {
       'uid': uid,
       'fullName': fullName,
@@ -136,11 +226,12 @@ class AppUser {
       'province': province,
       'role': role.storageValue,
       'status': status.storageValue,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
+      'createdAt': now,
+      'updatedAt': now,
     };
   }
 
+  @Deprecated('Use toSupabaseProfileUpdateMap() for Supabase.')
   Map<String, dynamic> toProfileUpdateMap() {
     return {
       'fullName': fullName,
@@ -149,10 +240,10 @@ class AppUser {
       'farmLocation': farmLocation,
       'municipality': municipality,
       'province': province,
-      'updatedAt': FieldValue.serverTimestamp(),
+      'updatedAt': DateTime.now(),
     };
   }
-
+  
   AppUser copyWith({
     String? fullName,
     String? contactNumber,
@@ -214,7 +305,7 @@ extension AccountStatusStorage on AccountStatus {
       };
 
   String get label => switch (this) {
-        AccountStatus.pending => 'Pending approval',
+        AccountStatus.pending => 'Pending verification',
         AccountStatus.active => 'Active',
         AccountStatus.rejected => 'Rejected',
         AccountStatus.blocked => 'Blocked',
@@ -222,7 +313,7 @@ extension AccountStatusStorage on AccountStatus {
 }
 
 /// Maps stored roles onto the current model.
-/// Existing documents used `regular`; treat those as farmers.
+/// Existing documents using `regular` are treated as farmers.
 UserRole userRoleFromString(String? value) {
   switch (value?.trim().toLowerCase()) {
     case 'admin':
@@ -277,14 +368,35 @@ AccessDestination resolveAccess({
   }
 }
 
-DateTime? _toDate(Object? value) {
-  if (value is Timestamp) return value.toDate();
-  if (value is DateTime) return value;
-  return null;
+String _stringValue(Object? value) {
+  if (value is! String) return '';
+  return value.trim();
 }
 
 String? _optionalString(Object? value) {
   if (value is! String) return null;
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
+}
+
+/// Handles Supabase ISO timestamps and legacy timestamp-like objects
+/// without importing a Firebase or Supabase package into this model.
+DateTime? _toDate(Object? value) {
+  if (value is DateTime) return value;
+
+  if (value is String) {
+    return DateTime.tryParse(value);
+  }
+
+  // Supports legacy Firestore Timestamp objects during migration.
+  try {
+    final dynamic timestamp = value;
+    final result = timestamp?.toDate();
+
+    if (result is DateTime) return result;
+  } catch (_) {
+    // Unsupported timestamp format.
+  }
+
+  return null;
 }

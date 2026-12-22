@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:flutter/foundation.dart';
 
 import '../../notifications/data/push_notification_service.dart';
@@ -11,22 +11,35 @@ import '../domain/auth_failure.dart';
 import '../domain/farmer_registration.dart';
 
 class AuthController extends ChangeNotifier {
-  AuthController({
-    FirebaseAuthService? authService,
-    UserRepository? userRepository,
-    PushNotificationService? pushService,
-  })  : _authService = authService ?? FirebaseAuthService(),
-        _userRepository = userRepository ?? UserRepository(),
-        _pushService = pushService {
-    _user = _authService.currentUser;
-    _subscription = _authService.authStateChanges().listen(_onAuthChanged);
-    if (!_authService.isReady) {
-      _ready = true;
-      _profileReady = true;
-    }
-  }
+ 
+AuthController({
+  SupabaseAuthService? authService,
+  UserRepository? userRepository,
+  PushNotificationService? pushService,
+}) : _authService = authService ?? SupabaseAuthService(),
+     _userRepository = userRepository ?? UserRepository(),
+     _pushService = pushService {
+  final currentUser = _authService.currentUser;
 
-  final FirebaseAuthService _authService;
+  _subscription = _authService.authStateChanges().listen(
+    _onAuthChanged,
+  );
+
+  if (currentUser != null) {
+    // Immediately load the profile of an existing session.
+    _onAuthChanged(currentUser);
+  } else if (_authService.isReady) {
+    // No existing session. Wait for a future login or callback event.
+    _ready = true;
+    _profileReady = true;
+  } else {
+    _ready = true;
+    _profileReady = true;
+  }
+}
+
+
+  final SupabaseAuthService _authService;
   final UserRepository _userRepository;
   final PushNotificationService? _pushService;
   StreamSubscription<User?>? _subscription;
@@ -60,10 +73,7 @@ class AuthController extends ChangeNotifier {
     );
   }
 
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) {
+  Future<bool> signIn({required String email, required String password}) {
     return _run(() => _authService.signIn(email: email, password: password));
   }
 
@@ -84,13 +94,15 @@ class AuthController extends ChangeNotifier {
 
   Future<bool> updateOwnProfile(AppUser updated) {
     return _run(() async {
-      final uid = _user?.uid;
+      final uid = _user?.id;
       if (uid == null) {
-        throw const AuthFailure('You must be signed in to update your profile.');
+        throw const AuthFailure(
+          'You must be signed in to update your profile.',
+        );
       }
       await _userRepository.updateOwnProfile(
         uid: uid,
-        fields: updated.toProfileUpdateMap(),
+        fields: updated.toSupabaseProfileUpdateMap(),
       );
     });
   }
@@ -98,7 +110,7 @@ class AuthController extends ChangeNotifier {
   Future<void> signOut() async {
     _error = null;
     try {
-      await _pushService?.clearForUser(_user?.uid);
+      await _pushService?.clearForUser(_user?.id);
       await _authService.signOut();
     } on AuthFailure catch (e) {
       _error = e.message;
@@ -118,19 +130,21 @@ class AuthController extends ChangeNotifier {
     }
     _profileReady = false;
     notifyListeners();
-    unawaited(_pushService?.syncForUser(user.uid));
-    _profileSubscription = _userRepository.watchUser(user.uid).listen(
-      (profile) {
-        _profile = profile;
-        _profileReady = true;
-        notifyListeners();
-      },
-      onError: (_) {
-        _profile = null;
-        _profileReady = true;
-        notifyListeners();
-      },
-    );
+    unawaited(_pushService?.syncForUser(user.id));
+    _profileSubscription = _userRepository
+        .watchUser(user.id)
+        .listen(
+          (profile) {
+            _profile = profile;
+            _profileReady = true;
+            notifyListeners();
+          },
+          onError: (_) {
+            _profile = null;
+            _profileReady = true;
+            notifyListeners();
+          },
+        );
   }
 
   Future<bool> _run(Future<void> Function() action) async {

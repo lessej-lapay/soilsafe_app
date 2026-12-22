@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,7 @@ import '../../home/presentation/home_screen.dart';
 import '../domain/app_user.dart';
 import 'account_status_screen.dart';
 import 'auth_controller.dart';
+import 'landing_page.dart';
 import 'login_screen.dart';
 
 class AuthGate extends StatelessWidget {
@@ -18,20 +20,61 @@ class AuthGate extends StatelessWidget {
     switch (destination) {
       case AccessDestination.loading:
         return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
+          body: Center(
+            child: CircularProgressIndicator(),
+          ),
         );
+
       case AccessDestination.unauthenticated:
-        return const LoginScreen();
+        return Navigator(
+          initialRoute: '/landing',
+          onGenerateRoute: (settings) {
+            switch (settings.name) {
+              case '/landing':
+                return MaterialPageRoute<void>(
+                  builder: (landingContext) => LandingPage(
+                    onGetStarted: () {
+                      Navigator.of(landingContext)
+                          .pushReplacementNamed('/login');
+                    },
+                  ),
+                  settings: settings,
+                );
+
+              case '/login':
+                return MaterialPageRoute<void>(
+                  builder: (_) => const LoginScreen(),
+                  settings: settings,
+                );
+
+              default:
+                return MaterialPageRoute<void>(
+                  builder: (landingContext) => LandingPage(
+                    onGetStarted: () {
+                      Navigator.of(landingContext)
+                          .pushReplacementNamed('/login');
+                    },
+                  ),
+                );
+            }
+          },
+        );
+
       case AccessDestination.farmerDashboard:
         return const HomeScreen();
+
       case AccessDestination.adminDashboard:
         return const AdminDashboardScreen();
+
       case AccessDestination.pendingApproval:
         return const PendingApprovalScreen();
+
       case AccessDestination.rejected:
         return const RejectedAccountScreen();
+
       case AccessDestination.blocked:
         return const BlockedAccountScreen();
+
       case AccessDestination.accessDenied:
         return const AccessDeniedScreen();
     }

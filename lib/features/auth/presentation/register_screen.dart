@@ -7,6 +7,7 @@ import '../domain/auth_validators.dart';
 import '../domain/farmer_registration.dart';
 import 'auth_controller.dart';
 import 'widgets/auth_chrome.dart';
+import 'verify_email_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -61,18 +62,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Registration submitted. Your account is waiting for admin approval.',
-          ),
-        ),
-      );
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      }
-      return;
-    }
+  Navigator.of(context).pushReplacement(
+    MaterialPageRoute(
+      builder: (_) => VerifyEmailScreen(
+        email: _emailController.text.trim(),
+      ),
+    ),
+  );
+  return;
+}
     if (auth.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error!)),
@@ -89,11 +87,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       backgroundColor: SoilSafeColors.cream,
       body: SafeArea(
         child: Column(
-          children: [
-            const AuthBrandHeader(compact: true),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+children: [
+  Expanded(
+    child: SingleChildScrollView(                
+      padding: const EdgeInsets.all(24),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -122,8 +119,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Register to request SoilSAFE access. An administrator must '
-                        'approve your account before you can use the app.',
+                        'Create your SoilSAFE farmer account.'
+                        'Verify your email address to activate your account and access the dashboard.',
                         style: GoogleFonts.inter(
                           color: Colors.grey.shade700,
                           fontSize: 14,
@@ -247,7 +244,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           validator: (value) =>
                               validateRequired(value, 'Farm location'),
                           decoration:
-                              authInputDecoration('Barangay or sitio'),
+                              authInputDecoration('Barangay'),
                         ),
                       ),
                       _labeledField(

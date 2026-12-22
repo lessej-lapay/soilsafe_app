@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/soilsafe_theme.dart';
 
+
 class AuthBrandHeader extends StatelessWidget {
   const AuthBrandHeader({super.key, this.compact = false});
 
@@ -11,56 +12,83 @@ class AuthBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vertical = compact ? 28.0 : 40.0;
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: vertical, horizontal: 24),
       decoration: const BoxDecoration(
-        color: SoilSafeColors.primaryGreen,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
         ),
       ),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Center(
-              child: SizedBox(
-                width: 52,
-                height: 52,
-                child: const Icon(
-                  Icons.spa, 
-                  color: Color(0xFF1E4D2B), //ge change nko ang leaf into dark green
-                  size: 45),
-              ),
+          // Banana plantation background
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/banana_plantation.jpg',
+              fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'SoilSAFE',
-            style: GoogleFonts.outfit(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
+
+          // Green overlay
+          Positioned.fill(
+            child: Container(
+              color: const Color(0xFF245C38).withValues(alpha: 0.78),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Smart Soil Assessment for Fusarium-Free Plantations',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+
+          // SoilSAFE branding
+          Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: vertical,
+              horizontal: 24,
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.spa,
+                      color: Colors.white,
+                      size: 45,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'SoilSAFE',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Smart Soil Risk Assessment for Fusarium-Free Plantations',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    color: Colors.white70,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 }
+
 
 class AuthFieldLabel extends StatelessWidget {
   const AuthFieldLabel(this.text, {super.key});
